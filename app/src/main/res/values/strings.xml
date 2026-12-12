@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Refrain</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="choose_folder">Choose music folder</string>
+    <string name="rescan">Rescan</string>
+    <string name="not_playing">Not playing</string>
+    <string name="no_folder">Choose the folder your music is in.</string>
+    <string name="scanning">Scanning…</string>
+    <string name="library_status">%1$s\n%2$d albums · %3$d tracks\nScanned %4$s</string>
+    <string name="scan_failed">Scan failed: %1$s</string>
+</resources>
