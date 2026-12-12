@@ -1,4 +1,8 @@
-# Refrain
+<p align="center">
+  <img src="app/src/main/res/drawable-nodpi/logo.png" alt="" width="160">
+</p>
+
+<h1 align="center">Refrain</h1>
 
 A lightweight, offline music player for Android. Point it at a folder of
 music and it plays a never-ending shuffle. There are no accounts, no
