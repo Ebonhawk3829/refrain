@@ -4,9 +4,7 @@ import kotlin.math.pow
 import kotlin.random.Random
 
 /**
- * Cadence's shuffle (projects/cadence/internal/store/shuffle.go), ported.
- *
- * Each pick first chooses an album, weighted by size^(1-alpha), then takes
+ * The shuffle. Each pick first chooses an album, weighted by size^(1-alpha), then takes
  * that album's least-played track, breaking ties at random. alpha = 0 makes
  * every track equally likely; alpha = 1 makes every album equally likely.
  */

@@ -18,8 +18,8 @@ import com.google.common.util.concurrent.ListenableFuture
 /**
  * Plays an endless shuffle. The queue holds the current track, one track
  * ahead (so "next" and gapless playback work) and a short history (so
- * "previous" works). A play is counted when a track starts, so skips count,
- * as in the Homepage player. Car and headset buttons arrive through the
+ * "previous" works). A play is counted when a track starts, so skips count.
+ * Bluetooth, headset and notification buttons arrive through the
  * media session; "play" with nothing queued starts a fresh shuffle, even
  * when the app was not running.
  */

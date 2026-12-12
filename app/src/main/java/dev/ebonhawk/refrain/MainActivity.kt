@@ -17,7 +17,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlin.concurrent.thread
 
-/** Folder, rescan, start/stop and what's playing. Everything else is the car's job. */
+/** Folder, rescan, start/stop and what's playing. Everything else happens through media controls. */
 class MainActivity : ComponentActivity() {
     private lateinit var nowPlaying: TextView
     private lateinit var status: TextView
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
         refresh()
         // A rescan only lists files, so doing one on every launch is cheap and
-        // picks up whatever Syncthing brought in since.
+        // picks up whatever was added since.
         if (savedInstanceState == null) rescan()
     }
 

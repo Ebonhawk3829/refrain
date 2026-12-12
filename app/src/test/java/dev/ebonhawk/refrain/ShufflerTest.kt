@@ -12,7 +12,7 @@ class ShufflerTest {
     private fun albums(vararg sizes: Int): List<List<String>> =
         sizes.mapIndexed { a, n -> (0 until n).map { "a$a/t$it" } }
 
-    /** Mirrors Cadence: picks count as played, like a queue built in one call. */
+    /** Picks count as played, like a queue built in one call. */
     private fun run(s: Shuffler<String>, n: Int, rng: Random, plays: MutableMap<String, Int> = HashMap()): List<String> =
         (0 until n).map {
             val t = s.pick({ plays[it] ?: 0 }, rng)!!
