@@ -37,8 +37,9 @@ After that you can control it from your headphones, Bluetooth device or
 notification. Next always picks a new track from the shuffle. If nothing is
 queued, pressing play starts a fresh shuffle, even when the app isn't open.
 
-Refrain plays any audio format your phone supports, such as MP3, FLAC,
-AAC/M4A, Ogg Vorbis, Opus and WAV. A file it can't play is skipped. Titles
+Refrain plays every audio format [ExoPlayer](https://developer.android.com/media/media3/exoplayer)
+supports: MP3, FLAC, AAC (M4A), Ogg (Vorbis, Opus), WAV, Matroska audio
+(MKA), AMR and AC-3. A file your phone can't decode is skipped. Titles
 and artwork come from each file's tags. When a file has no embedded artwork, Refrain uses a cover
 image such as `cover.jpg` or `folder.jpg` in the same folder. The library
 rescans each time you open the app, or when you tap Rescan.

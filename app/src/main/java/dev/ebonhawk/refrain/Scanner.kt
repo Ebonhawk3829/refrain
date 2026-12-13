@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import androidx.annotation.OptIn
+import androidx.media3.common.FileTypes
+import androidx.media3.common.util.UnstableApi
 
 /**
  * Walks the chosen folder tree for audio files, skipping system
@@ -19,28 +22,29 @@ object Scanner {
     private val coverNames = listOf("cover", "folder", "front", "album")
         .flatMap { n -> listOf("jpg", "jpeg", "png").map { "$n.$it" } }
 
-    // Playlists report an audio MIME type but aren't tracks.
-    private val playlistTypes = setOf(
-        "audio/x-mpegurl", "audio/mpegurl", "application/vnd.apple.mpegurl",
-        "audio/x-scpls", "application/x-cue",
-    )
-
-    // Audio extensions that some devices report as application/octet-stream.
-    private val audioExtensions = setOf(
-        "mp3", "flac", "m4a", "m4b", "aac", "ogg", "oga", "opus",
-        "wav", "mka", "amr", "ac3", "eac3",
+    // Containers ExoPlayer can open that hold audio. MIDI is left out: it
+    // needs a decoder extension this app doesn't bundle. Video-only
+    // containers (FLV, AVI, MPEG-PS/TS) are left out too.
+    private val audioFileTypes = setOf(
+        FileTypes.AC3, FileTypes.AC4, FileTypes.ADTS, FileTypes.AMR,
+        FileTypes.FLAC, FileTypes.MATROSKA, FileTypes.MP3, FileTypes.MP4,
+        FileTypes.OGG, FileTypes.WAV,
     )
 
     /**
-     * Any file Android identifies as audio counts. Whether it actually plays
-     * is up to the player: files it can't decode are skipped at play time.
+     * A file counts if ExoPlayer recognises it as one of the audio formats
+     * above, by its MIME type or, failing that, its extension. Videos are
+     * skipped even when their container (MP4, Matroska) could hold audio.
+     * A file whose codec the phone can't decode is skipped at play time.
      */
+    @OptIn(UnstableApi::class)
     private fun isAudio(name: String, mime: String?): Boolean {
-        val type = mime?.lowercase() ?: ""
-        if (type in playlistTypes) return false
-        if (type.startsWith("audio/") || type == "application/ogg") return true
-        return name.substringAfterLast('.', "").lowercase() in audioExtensions &&
-            !type.startsWith("video/")
+        if (mime != null && mime.startsWith("video/")) return false
+        var type = FileTypes.inferFileTypeFromMimeType(mime)
+        if (type == FileTypes.UNKNOWN) {
+            type = FileTypes.inferFileTypeFromUri(Uri.Builder().path(name).build())
+        }
+        return type in audioFileTypes
     }
 
     private val columns = arrayOf(
