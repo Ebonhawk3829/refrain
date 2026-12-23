@@ -31,7 +31,7 @@
             </intent-filter>
         </service>
 
-        <!-- Lets a Bluetooth or headset "play" start a shuffle when the app isn't running. -->
+        <!-- Lets a Bluetooth or headset "play" resume playback when the app isn't running. -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true">

@@ -2,6 +2,8 @@ package dev.ebonhawk.refrain
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -21,9 +23,10 @@ import com.google.common.util.concurrent.ListenableFuture
  * ahead (so "next" and gapless playback work) and a short history (so
  * "previous" works). A play is counted when a track starts, so skips count.
  * Bluetooth, headset and notification buttons arrive through the
- * media session; "play" with nothing queued starts a fresh shuffle, even
- * when the app was not running. A file the player can't decode is dropped
- * from the queue and the shuffle moves on.
+ * media session; "play" with nothing queued picks up at the saved place, or
+ * starts a fresh shuffle if there is none, even when the app was not running.
+ * A file the player can't decode is dropped from the queue and the shuffle
+ * moves on.
  */
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
@@ -31,6 +34,16 @@ class PlaybackService : MediaSessionService() {
     private var nextEntry = 0L
     private val counted = HashSet<String>()
     private var failuresInARow = 0
+
+    // Android can kill the app without warning, so the place is also saved
+    // regularly during playback.
+    private val handler = Handler(Looper.getMainLooper())
+    private val saveRegularly = object : Runnable {
+        override fun run() {
+            savePlace()
+            handler.postDelayed(this, SAVE_INTERVAL_MS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -51,8 +64,23 @@ class PlaybackService : MediaSessionService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = onTrackStarted()
 
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_READY) failuresInARow = 0
+                if (state == Player.STATE_READY) {
+                    failuresInARow = 0
+                    savePlace()
+                }
             }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                handler.removeCallbacks(saveRegularly)
+                if (isPlaying) handler.postDelayed(saveRegularly, SAVE_INTERVAL_MS) else savePlace()
+            }
+
+            // Covers seeking and moving to another track.
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) = savePlace()
 
             override fun onPlayerError(error: PlaybackException) = skipUnplayable()
         })
@@ -70,6 +98,7 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun stop() {
+                savePlace()
                 super.stop()
                 exo.clearMediaItems()
                 counted.clear()
@@ -86,7 +115,7 @@ class PlaybackService : MediaSessionService() {
                     mediaSession: MediaSession,
                     controller: MediaSession.ControllerInfo,
                 ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
-                    Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(startingItems(), 0, 0))
+                    Futures.immediateFuture(startingQueue())
             })
             .build()
     }
@@ -98,6 +127,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        savePlace()
+        handler.removeCallbacks(saveRegularly)
         session?.run {
             player.release()
             release()
@@ -106,17 +137,34 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
+    /** Only while a track is loaded, so a file that won't open never replaces the saved place. */
+    private fun savePlace() {
+        if (exo.playbackState != Player.STATE_READY) return
+        val item = exo.currentMediaItem ?: return
+        Library.savePlace(docIdOf(item.mediaId), exo.currentPosition)
+    }
+
+    /** The saved place and a track after it, or a fresh shuffle if there is no saved place. */
+    private fun startingQueue(): MediaSession.MediaItemsWithStartPosition {
+        val place = Library.savedPlace()
+        val current = place?.let { toMediaItem(it.track) }
+            ?: return MediaSession.MediaItemsWithStartPosition(freshItems(), 0, 0)
+        counted.add(current.mediaId) // its play was counted when it first started
+        val next = Library.pick()?.let(::toMediaItem)
+        return MediaSession.MediaItemsWithStartPosition(listOfNotNull(current, next), 0, place.positionMs)
+    }
+
     /** The first track and the one after it, or nothing if the library is empty. */
-    private fun startingItems(): List<MediaItem> {
+    private fun freshItems(): List<MediaItem> {
         val first = Library.pick() ?: return emptyList()
         val second = Library.pick(listOf(first.docId))
         return listOfNotNull(first, second).mapNotNull(::toMediaItem)
     }
 
     private fun fillQueue(): Boolean {
-        val items = startingItems()
-        if (items.isEmpty()) return false
-        exo.setMediaItems(items)
+        val queue = startingQueue()
+        if (queue.mediaItems.isEmpty()) return false
+        exo.setMediaItems(queue.mediaItems, queue.startIndex, queue.startPositionMs)
         return true
     }
 
@@ -144,7 +192,11 @@ class PlaybackService : MediaSessionService() {
         if (index == C.INDEX_UNSET || exo.mediaItemCount == 0) return
         counted.remove(exo.getMediaItemAt(index).mediaId)
         exo.removeMediaItem(index) // the next track becomes current, and a new one is queued
-        if (exo.mediaItemCount == 0 && !fillQueue()) return
+        if (exo.mediaItemCount == 0) {
+            val items = freshItems() // not the saved place, which may be what just failed
+            if (items.isEmpty()) return
+            exo.setMediaItems(items)
+        }
         exo.prepare()
     }
 
@@ -168,6 +220,7 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val HISTORY = 20
+        const val SAVE_INTERVAL_MS = 5_000L
         const val MAX_FAILURES_IN_A_ROW = 5
     }
 }

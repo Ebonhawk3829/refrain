@@ -34,8 +34,9 @@ later.
 2. Press Start.
 
 After that you can control it from your headphones, Bluetooth device or
-notification. Next always picks a new track from the shuffle. If nothing is
-queued, pressing play starts a fresh shuffle, even when the app isn't open.
+notification. Next always picks a new track from the shuffle. Refrain
+remembers the track you were on and how far in, so pressing play carries on
+from there, even after you press Stop or the app has been closed.
 
 Refrain plays the audio formats
 [ExoPlayer](https://developer.android.com/media/media3/exoplayer) handles on
